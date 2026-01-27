@@ -13,20 +13,29 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('system');
+  const [theme, setThemeState] = useState<Theme>('light');
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+    const root = document.documentElement;
+
     // Read initial theme from localStorage on mount
     const stored = localStorage.getItem('theme') as Theme | null;
     if (stored && ['light', 'dark', 'system'].includes(stored)) {
       setThemeState(stored);
+    } else {
+      // Default to light mode if nothing is stored
+      root.classList.add('light');
     }
   }, []);
 
   useEffect(() => {
+    if (!mounted) return;
+
     const root = document.documentElement;
-    
+
     if (theme === 'system') {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
       const updateSystemTheme = (e: MediaQueryListEvent | MediaQueryList) => {
@@ -38,14 +47,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
       updateSystemTheme(mediaQuery);
       mediaQuery.addEventListener('change', updateSystemTheme);
-      
+
       return () => mediaQuery.removeEventListener('change', updateSystemTheme);
     } else {
       setResolvedTheme(theme);
       root.classList.remove('light', 'dark');
       root.classList.add(theme);
     }
-  }, [theme]);
+  }, [theme, mounted]);
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);
